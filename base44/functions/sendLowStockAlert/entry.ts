@@ -17,15 +17,26 @@ export default async function(req) {
     const subject = `Low Stock Alert: ${details || item_id}`;
     const body = `The item "${details || item_id}" (Code: ${item_id}) has reached its minimum stock level.\n\nCurrent stock: ${stock_level}\nMinimum stock level: ${minimum_stock_level}\n\nPlease arrange a restock soon.`;
 
+    let sent = 0;
+    const failed = [];
     for (const email of emails) {
-      await base44.asServiceRole.integrations.Core.SendEmail({
-        to: email,
-        subject,
-        body,
-      });
+      try {
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: email,
+          subject,
+          body,
+        });
+        sent++;
+      } catch (err) {
+        failed.push({ email, error: err.message });
+      }
     }
 
-    return Response.json({ sent: emails.size });
+    if (sent === 0 && failed.length) {
+      return Response.json({ error: failed[0].error, failed }, { status: 500 });
+    }
+
+    return Response.json({ sent, failed });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
