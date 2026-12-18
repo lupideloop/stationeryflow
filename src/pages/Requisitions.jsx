@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { queryKeys } from "@/lib/queryKeys";
+import { Trash2 } from "lucide-react";
 
 export default function Requisitions() {
   const queryClient = useQueryClient();
@@ -18,6 +19,17 @@ export default function Requisitions() {
     mutationFn: (req) => base44.entities.Requisition.update(req.id, { status: req.status === "Pending" ? "Reviewed" : "Pending" }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.requisitions }),
   });
+
+  const deleteMutation = useMutation({
+    mutationFn: (req) => base44.entities.Requisition.delete(req.id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.requisitions }),
+  });
+
+  const handleDelete = (req) => {
+    if (window.confirm(`Delete the requisition from ${req.requester_name} (${req.department})? This cannot be undone.`)) {
+      deleteMutation.mutate(req);
+    }
+  };
 
   if (isLoading) {
     return <div className="flex items-center justify-center h-64"><div className="w-6 h-6 border-2 border-slate-300 border-t-slate-800 rounded-full animate-spin" /></div>;
@@ -46,6 +58,9 @@ export default function Requisitions() {
                 <Badge variant={req.status === "Reviewed" ? "secondary" : "default"}>{req.status}</Badge>
                 <Button size="sm" variant="outline" onClick={() => toggleMutation.mutate(req)}>
                   Mark {req.status === "Pending" ? "Reviewed" : "Pending"}
+                </Button>
+                <Button size="sm" variant="outline" className="text-destructive" disabled={deleteMutation.isPending} onClick={() => handleDelete(req)}>
+                  <Trash2 className="w-4 h-4" /> Delete
                 </Button>
               </div>
             </CardHeader>
