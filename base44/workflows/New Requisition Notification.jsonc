@@ -1,0 +1,78 @@
+{
+  "description": "Emails the registered owner of the department link when a new requisition is received.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "new_requisition_notification",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "get_notification_details": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "getRequisitionNotificationDetails",
+            "args": {
+              "requisition_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "check_recipient",
+          "x-base44": {
+            "title": "Find registered link owner"
+          }
+        }
+      },
+      {
+        "check_recipient": {
+          "switch": [
+            {
+              "when": "${ .get_notification_details.recipient != null }",
+              "then": "send_notification",
+              "x-base44": {
+                "title": "Registered owner found"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "end"
+            }
+          ],
+          "x-base44": {
+            "title": "Check for a recipient"
+          }
+        }
+      },
+      {
+        "send_notification": {
+          "call": "send_email",
+          "with": {
+            "template_name": "NewRequisitionNotification",
+            "to": "${ .get_notification_details.recipient }",
+            "category": "transactional",
+            "description": "Lists the department and requester, with a link to Requisitions.",
+            "variables": {
+              "department": "${ .get_notification_details.department }",
+              "requester": "${ .get_notification_details.requester }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Email the link owner"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create"
+      ],
+      "entity_name": "Requisition"
+    }
+  },
+  "name": "New Requisition Notification"
+}
