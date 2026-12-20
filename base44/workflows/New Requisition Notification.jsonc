@@ -1,5 +1,5 @@
 {
-  "description": "Emails the registered owner of the department link when a new requisition is received.",
+  "description": "Emails the registered department-link owner, or the configured Notification Email if the owner cannot be identified, when a new requisition is received.",
   "definition": {
     "document": {
       "dsl": "1.0.0",
@@ -19,7 +19,7 @@
           },
           "then": "check_recipient",
           "x-base44": {
-            "title": "Find registered link owner"
+            "title": "Find owner or fallback recipient"
           }
         }
       },
@@ -30,7 +30,7 @@
               "when": "${ .get_notification_details.recipient != null }",
               "then": "send_notification",
               "x-base44": {
-                "title": "Registered owner found"
+                "title": "A notification recipient is available"
               }
             },
             {
@@ -58,7 +58,7 @@
           },
           "then": "end",
           "x-base44": {
-            "title": "Email the link owner"
+            "title": "Email the notification recipient"
           }
         }
       }
